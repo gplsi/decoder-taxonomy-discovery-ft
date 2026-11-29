@@ -1,0 +1,12 @@
+# Python 3.11.15
+
+--extra-index-url https://download.pytorch.org/whl/cu128
+
+torch==2.11.0+cu128
+transformers==4.53.2
+accelerate==1.13.0
+datasets==4.0.0
+numpy==2.4.4
+scikit-learn==1.7.0
+scipy==1.17.1
+tqdm==4.67.1

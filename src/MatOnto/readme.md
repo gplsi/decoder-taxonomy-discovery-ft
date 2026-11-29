@@ -1,4 +1,3 @@
-
 # MatOnto · Taxonomy discovery with decoder-only models
 
 Fine-tuning and inference for **LLMs4OL 2025 Task C** on the **MatOnto materials-science ontology**. Given a directed child–parent pair, the model predicts whether the child is a subclass of the parent.
@@ -11,6 +10,8 @@ This implementation adapts the [IRIS team's original code](https://github.com/AF
 | --- | --- |
 | [matonto_train_and_infer_configurable_llama.py](matonto_train_and_infer_configurable_llama.py) | Fine-tune Llama, select the best checkpoint, calibrate the decision threshold, and predict test relations. |
 | [matonto_train_and_infer_configurable_gemma.py](matonto_train_and_infer_configurable_gemma.py) | Equivalent workflow adapted to Gemma 3, using its native sequence-classification implementation. |
+| [requirements_llama.txt](requirements_llama.txt) | Python dependencies and versions used for the Llama experiments. |
+| [requirements_gemma.txt](requirements_gemma.txt) | Python dependencies and versions used for the Gemma experiments. |
 | [candidates_matonto_train.json](candidates_matonto_train.json) | Training-split semantic candidates inherited from IRIS, used to sample negatives. |
 | [candidates_matonto_test.json](candidates_matonto_test.json) | Test-split semantic candidates inherited from IRIS, used during inference. |
 | [matonto_defs.json](matonto_defs.json) | Concept definitions; corresponds to the original `matonto_types_leads.json`. |
@@ -24,6 +25,39 @@ This implementation adapts the [IRIS team's original code](https://github.com/AF
 - **Training configuration:** use 10 epochs, a learning rate of `1e-5`, bfloat16, gradient accumulation, and a per-device training batch size of 1. Add label smoothing of `0.1` and cap the positive-class loss weight at 10. Both scripts use eight gradient accumulation steps. Gradient checkpointing is currently disabled; the Gemma script includes distributed execution support.
 
 The core IRIS workflow is retained: split by child concept, sample negatives, train a weighted binary classifier, select the checkpoint with the highest development F1, tune a probability threshold on development data, and infer test relations. Both scripts sample **up to nine negatives per child**, excluding that child and its annotated direct parents.
+
+## Installation
+
+The Llama and Gemma implementations use different versions of Transformers and should be run in separate Python environments. The corresponding dependencies and their exact versions are provided in [requirements_llama.txt](requirements_llama.txt) and [requirements_gemma.txt](requirements_gemma.txt).
+
+Both environments use Python 3.11.15 and PyTorch 2.11.0 with CUDA 12.8.
+
+| Component | Llama | Gemma |
+| --- | --- | --- |
+| Python | 3.11.15 | 3.11.15 |
+| PyTorch | 2.11.0+cu128 | 2.11.0+cu128 |
+| Transformers | 4.53.2 | 5.2.0 |
+| Requirements | `requirements_llama.txt` | `requirements_gemma.txt` |
+
+### Llama environment
+
+```bash
+conda create -n matonto_llama python=3.11.15 -y
+conda activate matonto_llama
+pip install -r requirements_llama.txt
+```
+
+### Gemma environment
+
+```bash
+conda create -n matonto_gemma python=3.11.15 -y
+conda activate matonto_gemma
+pip install -r requirements_gemma.txt
+```
+
+The Gemma script uses the newer `processing_class` Trainer API, whereas the Llama script uses the older `tokenizer` API. Do not install both requirements files in the same environment.
+
+Configure Hugging Face authentication if the selected checkpoint requires access.
 
 ## Configuration and execution
 
@@ -41,12 +75,14 @@ Configure constants near the top of each script before running:
 Run from this directory with the required data paths configured:
 
 ```bash
+# Llama
+conda activate matonto_llama
 PYTHONHASHSEED=42 python matonto_train_and_infer_configurable_llama.py
+
 # Or, in the Gemma environment:
+conda activate matonto_gemma
 PYTHONHASHSEED=42 python matonto_train_and_infer_configurable_gemma.py
 ```
-
-Dependencies include PyTorch, Transformers, Accelerate, Datasets, NumPy, SciPy, scikit-learn, and tqdm. The Gemma script specifies `transformers>=5.2,<6` and uses the newer `processing_class` Trainer API; the Llama script uses the older `tokenizer` API. Use and record compatible dependency versions for each script. Configure Hugging Face authentication if the selected checkpoint requires access.
 
 Determinism controls target repeatability within a fixed environment. Record library and CUDA versions, hardware, GPU count, and launch configuration; identical results across different environments are not guaranteed.
 
